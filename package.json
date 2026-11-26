@@ -16,7 +16,7 @@
   "scripts": {
     "dev": "watchman-make -p 'src/**/*' '*.json' --run 'node node_modules/@fnando/streamdeck/bin/cli.js bundle --dev'",
     "build": "node node_modules/@fnando/streamdeck/bin/cli.js release --version $npm_package_version",
-    "pack": "npx streamdeck pack build/com.matextrem.tickertap.sdPlugin -o release --force",
+    "pack": "npx streamdeck pack build/com.maxo.tickertap-cad.sdPlugin -o release --force",
     "release": "npm run build && npm run pack",
     "postinstall": "patch-package"
   },
