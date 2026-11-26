@@ -1,10 +1,10 @@
 {
-  "id": "com.matextrem.tickertap",
+  "id": "com.maxo.tickertap-cad",
   "version": "1.13.1",
-  "name": "Tickertap",
+  "name": "TickerTap CAD",
   "description": "A Stream Deck plugin to visualize real-time asset values",
   "author": "Mati Dastugue",
-  "category": "Tickertap",
+  "category": "TickerTap CAD",
   "monitor": {
     "windows": [],
     "mac": []
