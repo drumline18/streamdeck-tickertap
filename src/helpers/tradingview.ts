@@ -319,6 +319,29 @@ async function symbolPageQuote(fullSymbol: string): Promise<TvQuote | null> {
   return quote;
 }
 
+/** Convert the current prices and previous closes using the same two feeds. */
+function cadMetalQuote(symbol: string, quotes: Record<string, TvQuote>): TvQuote | null {
+  const metal = quotes[symbol === 'OANDA:XAUCAD' ? 'TVC:GOLD' : 'TVC:SILVER'];
+  const rate = quotes['OANDA:USDCAD'];
+  if (!metal || !rate) return null;
+
+  const previousMetal = metal.price - metal.change;
+  const previousRate = rate.price - rate.change;
+  if (![metal.price, rate.price, previousMetal, previousRate].every(
+    (value) => Number.isFinite(value) && value > 0,
+  )) return null;
+
+  const price = metal.price * rate.price;
+  const previousClose = previousMetal * previousRate;
+  return {
+    name: `${metal.name} / CAD`,
+    ticker: shortSymbol(symbol),
+    price,
+    change: price - previousClose,
+    percentageChange: (price / previousClose - 1) * 100,
+  };
+}
+
 /**
  * Resolve then quote one instrument: scanner first (real price + change),
  * falling back to the page NAV for scanner-uncovered symbols (mutual funds).
@@ -330,8 +353,17 @@ export async function fetchTradingViewQuote(
 ): Promise<TvQuote & { symbol: string }> {
   const symbol = await resolveSymbol(ticker, type, region);
 
-  const quotes = await scannerQuotes([symbol]);
+  const isCadMetal = symbol === 'OANDA:XAUCAD' || symbol === 'OANDA:XAGCAD';
+  const symbols = isCadMetal
+    ? [symbol, symbol === 'OANDA:XAUCAD' ? 'TVC:GOLD' : 'TVC:SILVER', 'OANDA:USDCAD']
+    : [symbol];
+  const quotes = await scannerQuotes(symbols);
   let quote: TvQuote | null = quotes[symbol] || null;
+  if (isCadMetal && (!quote || !Number.isFinite(quote.price) ||
+      !Number.isFinite(quote.percentageChange))) {
+    quote = cadMetalQuote(symbol, quotes);
+    if (!quote) throw new Error(`No complete CAD metal quote for ${symbol}`);
+  }
   if (!quote || !Number.isFinite(quote.price)) {
     quote = await symbolPageQuote(symbol);
   }
